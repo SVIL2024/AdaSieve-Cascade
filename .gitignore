@@ -1,0 +1,22 @@
+# Environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Local data and derived large artifacts
+data/
+results/teacher_*.npy
+results/selector_*.pt
+results/*.npy
+!results/proto_*.npy
+!results/text_*.npy
+results/result_*.json
+!results/result_ucf_final_focus256.json
+!results/result_xd_final_focus256.json
+
+# Logs and editor files
+*.log
+.DS_Store
+.idea/
+.vscode/

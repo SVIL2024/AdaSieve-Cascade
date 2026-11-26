@@ -1,0 +1,25 @@
+{
+  "method": "AdaSieve-Cascade + anomaly-focused dense distillation (high-LR tuned)",
+  "dataset": "ucf",
+  "checkpoint": "best_cascade_ucf_focus256_lr1e3_ucf_strat_0.5.pt",
+  "args": {
+    "mode": "strat",
+    "budget": 0.5,
+    "teacher_key": "s1w8",
+    "pilot_context": 4,
+    "pilot_focus": 256,
+    "pilot_mil_weight": 1.0,
+    "cons_weight": 0.5,
+    "lr": 0.001,
+    "epochs": 3,
+    "best_epoch": 3,
+    "seed": 234,
+    "beta": -1.0,
+    "smooth": 21
+  },
+  "metric_name": "AUC",
+  "best_metric": 0.8865,
+  "params": 136290,
+  "macs_per_video": 50900000,
+  "notes": "Final UCF configuration. Anomaly-focused pilot loss uses weight 1 + 256*s_teacher with lr=1e-3. Post-hoc scan selected beta=-1 and a 21-snippet centred smoother; training checkpoint was selected with beta=-1 and a 9-snippet smoother (AUC 0.8857)."
+}

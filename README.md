@@ -1,0 +1,148 @@
+# AdaSieve-Cascade
+
+**Budgeted snippet sieving with anomaly-focused dense distillation for efficient weakly supervised video anomaly detection.**
+
+This repository contains the clean, portable implementation of **AdaSieve-Cascade**, together with released checkpoints, prototypes, offline text features and final result records. No dataset, CLIP features or EDSS teacher weights are redistributed here.
+
+## Main results
+
+| Dataset | Metric | Result | Budget | Detection head | End-to-end latency |
+|---|---|---:|---:|---:|---:|
+| UCF-Crime | AUC | **88.65%** | 50% snippets | 0.136M params | ~32 ms/video |
+| XD-Violence | AP | **85.90%** | 50% snippets | 0.137M params | ~41 ms/video |
+
+Inference uses only pre-extracted CLIP visual features, a tiny dense pilot, the compact temporal scorer and (for XD-Violence) a `512 × C` text-prototype similarity matrix. No teacher network and no CLIP text encoder are run at inference time.
+
+## Repository layout
+
+```text
+AdaSieve/
+├── config.py                      # portable path resolution
+├── run.py                         # AdaSieve baselines and sampling controls
+├── cascade.py                     # final AdaSieve-Cascade model
+├── scripts/
+│   ├── make_teacher_scores.py     # optional: generate EDSS dense pseudo-labels
+│   ├── export_text_features.py    # optional: export EDSS text prototypes
+│   ├── distill_selector.py        # optional: distill an initial selector
+│   ├── reproduce_final.sh
+│   └── reproduce_final.bat
+├── results/
+│   ├── best_cascade_ucf_*.pt      # released final checkpoints
+│   ├── best_cascade_xd_*.pt
+│   ├── proto_*.npy                # unsupervised normal prototypes
+│   ├── text_*.npy                 # offline text prototypes
+│   └── result_*_final_*.json      # final metric records
+├── docs/paper.md                  # manuscript used for the study
+└── third_party/EDSS/              # instructions only; no EDSS code included
+```
+
+## Installation
+
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+Python 3.10+ is recommended. The experiments were run with Python 3.12 and PyTorch 2.5.1+cu121.
+
+## Data preparation
+
+Set `VAD_DATA_ROOT` to a directory containing the EDSS-style feature lists and pre-extracted CLIP features:
+
+```text
+$VAD_DATA_ROOT/
+├── list/
+│   ├── ucf_CLIP_rgb.csv
+│   ├── ucf_CLIP_rgbtest.csv
+│   ├── gt_ucf.npy
+│   ├── xd_CLIP_rgb.csv
+│   ├── xd_CLIP_rgbtest.csv
+│   └── gt.npy
+└── .../*.npy                      # per-video CLIP features referenced by the CSVs
+```
+
+Each CSV must contain `path,label` columns. `path` points to a `.npy` feature array of shape `(T, 512)`; `label` is `Normal` for UCF-Crime and `A` for XD-Violence normal videos. The dataset and features are not included in this repository.
+
+```bash
+export VAD_DATA_ROOT=/path/to/EDSS-main      # Windows: set VAD_DATA_ROOT=...
+```
+
+You may also pass `--data-root` to any training/evaluation script.
+
+## Quick start: evaluate the released models
+
+```bash
+export VAD_DATA_ROOT=/path/to/EDSS-main
+
+python cascade.py --dataset ucf --mode strat --budget 0.5 \
+  --pilot-context 4 --smooth 21 --beta-list=-1 --eval-only \
+  --ckpt best_cascade_ucf_focus256_lr1e3_ucf_strat_0.5.pt
+
+python cascade.py --dataset xd --mode strat --budget 0.5 \
+  --pilot-context 4 --use-sem --smooth 11 --beta-list=-1 --eval-only \
+  --ckpt best_cascade_xd_focus256_lr8e4_xd_strat_0.5.pt
+```
+
+Equivalent one-click scripts are provided in `scripts/reproduce_final.sh` and `scripts/reproduce_final.bat`.
+
+## Optional: regenerate teacher-derived artifacts
+
+The final checkpoints do **not** require the teacher. To regenerate dense pseudo-labels or text prototypes, provide an external EDSS checkout:
+
+```bash
+export VAD_EDSS_ROOT=/path/to/EDSS-main
+
+python scripts/make_teacher_scores.py --dataset ucf --split train
+python scripts/make_teacher_scores.py --dataset xd --split train
+python scripts/make_teacher_scores.py --dataset ucf --split test
+python scripts/make_teacher_scores.py --dataset xd --split test
+python scripts/export_text_features.py --dataset ucf
+python scripts/export_text_features.py --dataset xd
+```
+
+The EDSS repository is not vendored here; see `third_party/EDSS/README.md`.
+
+## Train the final configurations
+
+```bash
+# UCF-Crime: 88.65% AUC
+python cascade.py --dataset ucf --mode strat --budget 0.5 \
+  --teacher-key s1w8 --pilot-context 4 --pilot-mil-weight 1.0 \
+  --pilot-focus 256 --cons-weight 0.5 --lr 1e-3 --epochs 3 \
+  --smooth 9 --select-beta=-1 --tag ucf_focus256_lr1e3
+
+# XD-Violence: 85.90% AP
+python cascade.py --dataset xd --mode strat --budget 0.5 \
+  --teacher-key s1 --pilot-context 4 --use-sem --pilot-mil-weight 1.0 \
+  --pilot-focus 256 --cons-weight 0.5 --lr 8e-4 --epochs 3 \
+  --smooth 9 --select-beta=-1 --tag xd_focus256_lr8e4
+```
+
+Training requires the corresponding `teacher_*_s1.npy` / `teacher_*_s1w8.npy` files in `results/`; these are generated by `scripts/make_teacher_scores.py` and are intentionally not committed because of their size.
+
+## Baselines
+
+`run.py` reproduces the weak-label baselines and sampling controls:
+
+```bash
+python run.py --dataset ucf --mode ours    --budget 0.5 --gamma 1.0 --epochs 3 --tag ucf_topk
+python run.py --dataset ucf --mode strat   --budget 0.5 --gamma 1.0 --explore 0.5 --epochs 3 --tag ucf_strat
+python run.py --dataset ucf --mode full    --gamma 1.0 --epochs 3 --tag ucf_full
+python run.py --dataset ucf --mode random  --budget 0.5 --epochs 3 --tag ucf_random
+python run.py --dataset ucf --mode uniform --budget 0.5 --epochs 3 --tag ucf_uniform
+```
+
+Modes: `ours` (global top-k sieve), `strat` (one-per-bin sieve), `full` (all snippets), and budget-matched `random` / `uniform` controls.
+
+## Citation
+
+If you use this code, please cite the associated manuscript (see `CITATION.cff`). A BibTeX entry will be added once the journal version is published.
+
+## License
+
+Released under the MIT License. See `LICENSE`. The datasets, CLIP features and EDSS teacher code/weights remain under their own licenses and are not included.
+
+## Acknowledgements
+
+This work builds on the public EDSS and VadCLIP implementations and the OpenAI CLIP model. We thank their authors for releasing their code and features.

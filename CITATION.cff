@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: If you use this code, please cite the associated AdaSieve-Cascade manuscript.
+title: "AdaSieve-Cascade: Budgeted Snippet Sieving with Anomaly-Focused Dense Distillation for Efficient Weakly Supervised Video Anomaly Detection"
+abstract: "A budget-constrained snippet-sieving framework for efficient weakly supervised video anomaly detection."
+type: article
+year: 2026
+authors:
+  - name: AdaSieve Authors
+keywords:
+  - video anomaly detection
+  - weakly supervised learning
+  - efficient inference
+  - multiple instance learning
+  - snippet selection
+preferred-citation:
+  type: article
+  title: "AdaSieve-Cascade: Budgeted Snippet Sieving with Anomaly-Focused Dense Distillation for Efficient Weakly Supervised Video Anomaly Detection"
+  year: 2026
+  authors:
+    - name: AdaSieve Authors

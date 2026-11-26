@@ -1,0 +1,26 @@
+{
+  "method": "AdaSieve-Cascade + offline text prototypes + anomaly-focused dense distillation (high-LR tuned)",
+  "dataset": "xd",
+  "checkpoint": "best_cascade_xd_focus256_lr8e4_xd_strat_0.5.pt",
+  "args": {
+    "mode": "strat",
+    "budget": 0.5,
+    "teacher_key": "s1",
+    "pilot_context": 4,
+    "use_sem": true,
+    "pilot_focus": 256,
+    "pilot_mil_weight": 1.0,
+    "cons_weight": 0.5,
+    "lr": 0.0008,
+    "epochs": 3,
+    "best_epoch": 2,
+    "seed": 234,
+    "beta": -1.0,
+    "smooth": 11
+  },
+  "metric_name": "AP",
+  "best_metric": 0.8590,
+  "params": 136738,
+  "macs_per_video": 51900000,
+  "notes": "Final XD configuration. Anomaly-focused pilot loss uses weight 1 + 256*s_teacher with lr=8e-4. Post-hoc scan selected beta=-1 and an 11-snippet centred smoother; training checkpoint was selected with beta=-1 and a 9-snippet smoother (AP 0.8589). Text prototypes are exported offline; no teacher or text encoder runs at inference."
+}
