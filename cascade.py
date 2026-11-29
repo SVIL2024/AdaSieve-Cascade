@@ -248,7 +248,7 @@ def main():
     ap.add_argument("--use-sem", action="store_true",
                     help="append offline CLIP text-prototype similarities to pilot input")
     ap.add_argument("--teacher-key", default="scores",
-                    choices=["scores", "s1", "s2", "legacy", "s1w8", "s1w6"])
+                    choices=["scores", "s1", "s2", "legacy", "s1w8", "s1w6", "dsanet", "vadclip"])
     ap.add_argument("--dense-beta", type=float, default=0.0)
     ap.add_argument("--select-beta", type=float, default=-1.0,
                     help="fusion weight used for checkpoint selection")
